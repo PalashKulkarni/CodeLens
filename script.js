@@ -83,6 +83,60 @@ const contesthistory = async (handle) => {
         `
     })
 }
+
+const getproblemset = async () => {
+    alert("Fetching problem set...")
+    let response = await fetch(`${URL}problemset.problems?`)
+    let data = await response.json()
+    if(!response.ok || data.status !== "OK") {
+        throw new Error(data.comment || "Failed to fetch problem set")
+    }
+    return data
+}
+
+const recommendations = async (unsolved , uniqueproblems , base , weaktopic) => {
+    let problemset = await getproblemset()
+    console.log(problemset)
+    alert("Fetched problem set!")
+
+    let parr = problemset.result.problems
+
+    let recarr = []
+
+    parr.forEach((problem) => {
+        let score = 0
+
+        let fname = `${problem.contestId}-${problem.index}`
+        if(!uniqueproblems.has(fname) && problem.contestId !== undefined && problem.rating !== undefined && (problem.rating >= base && problem.rating <= base + 200)) {
+            // agar pehle attempt kiya ho
+            if(unsolved.has(fname)) {
+                score += 40
+            }
+
+
+            if(problem.rating == base) {
+                score += 10
+            }
+            else if(problem.rating == base + 100) {
+                score += 20
+            }
+            else if(problem.rating == base + 200) {
+                score += 15
+            }
+
+            problem.tags.forEach((tag) => {
+                if(weaktopic.includes(tag)) {
+                    score += 30
+                }
+            })
+
+            recarr.push([score , problem])
+        }
+    })
+
+    return recarr
+}
+
 let allsubmissions = []
 
 // ye baar baar lag rha tha in search , filter , normal recent display me bhi , isliye modularization (baapre...)
@@ -157,7 +211,7 @@ form.addEventListener("submit" , async (event) => {
         name.innerText = data.result[0].handle
 
         let rank = document.querySelector("#rank")
-        let x = data.result[0].maxRank
+        let x = data.result[0].rank
         if(x != undefined) {
             rank.innerText = x.toUpperCase()
         }
@@ -222,14 +276,15 @@ form.addEventListener("submit" , async (event) => {
         let ratingmp = new Map()
         acsubmissions.forEach((submission) => {
             let difficulty = submission.problem.rating
-
-            if(ratingmp.has(difficulty) && !up.has(`${submission.problem.contestId}-${submission.problem.index}`)) {
-                ratingmp.set(difficulty , ratingmp.get(difficulty) + 1)
-                up.add(`${submission.problem.contestId}-${submission.problem.index}`)
-            }
-            else if(!up.has(`${submission.problem.contestId}-${submission.problem.index}`)) {
-                ratingmp.set(difficulty , 1)
-                up.add(`${submission.problem.contestId}-${submission.problem.index}`)
+            if(difficulty !== undefined) {
+                if(ratingmp.has(difficulty) && !up.has(`${submission.problem.contestId}-${submission.problem.index}`)) {
+                    ratingmp.set(difficulty , ratingmp.get(difficulty) + 1)
+                    up.add(`${submission.problem.contestId}-${submission.problem.index}`)
+                }
+                else if(!up.has(`${submission.problem.contestId}-${submission.problem.index}`)) {
+                    ratingmp.set(difficulty , 1)
+                    up.add(`${submission.problem.contestId}-${submission.problem.index}`)
+                }
             }
         })
         console.log(ratingmp)
@@ -306,6 +361,115 @@ form.addEventListener("submit" , async (event) => {
         rendersubmission(allsubmissions)
 
         await contesthistory(handle)
+
+        let base = Math.floor(y / 100) * 100 // ye hamne range bata di ki itte ke practice karo
+        if(x === undefined || base < 800) base = 800  // kyuki unrated vale ko recommend karna hai , and min question rating hi 800 hai
+
+        let coretopics = [
+            "implementation",
+            "math",
+            "greedy",
+            "binary search",
+            "brute force",
+            "data structures",
+            "graphs",
+            "dp",
+            "two pointers",
+            "sortings"
+        ]
+
+        let topicarr = []
+
+        coretopics.forEach((topic) => {
+            let cnt = topicmp.get(topic) || 0
+            topicarr.push([topic, cnt])
+        })
+
+        topicarr.sort((a , b) => a[1] - b[1])
+
+        let leastpractices = topicarr.slice(0 , 3)
+
+        let weaktopic = leastpractices.map((topic) => topic[0]) // ye ham recommend karenge
+
+        let unsolved = new Set() // jo attempt kiye hai par hue nhi
+        allsubmissions.forEach((submission) => {
+            if(submission.verdict !== "OK" && submission.verdict !== "TESTING" && submission.verdict !== undefined && !uniqueproblems.has(`${submission.problem.contestId}-${submission.problem.index}`)) {
+                unsolved.add(`${submission.problem.contestId}-${submission.problem.index}`)
+            }
+        })
+
+        console.log(unsolved)
+
+        // unsolved = hue nhi but attempted , uniqueproblems = ho gye hai 
+        let recarr = await recommendations(unsolved , uniqueproblems , base , weaktopic)
+
+        recarr.sort((a , b) => b[0] - a[0])
+
+        let f_recc = recarr.slice(0 , 5)
+        console.log(f_recc)
+
+        let reccomendationsel = document.querySelector("#recommendations")
+        reccomendationsel.innerHTML = ""
+
+        if(f_recc.length === 0) {
+            reccomendationsel.innerText = "No suitable problems found."
+        }
+
+        f_recc.forEach((el, index) => {
+            let score = el[0]
+            let prob = el[1]
+
+            let name = prob.name
+            let rating = prob.rating
+            let fname = `${prob.contestId}-${prob.index}`
+
+            let link = `https://codeforces.com/problemset/problem/${prob.contestId}/${prob.index}`
+
+            let tags = prob.tags.map((tag) => {
+                return `<span class="rec-tag">${tag}</span>`
+            }).join("")
+
+            let reasons = []
+
+            if(unsolved.has(fname)) {
+                reasons.push("Previously attempted")
+            }
+
+            let matched = prob.tags.filter((tag) => {
+                return weaktopic.includes(tag)
+            })
+
+            if(matched.length > 0) {
+                reasons.push("Practise " + matched.join(", "))
+            }
+
+            reasons.push("Suitable difficulty")
+
+            reccomendationsel.innerHTML += `
+                    <div class="recommendation">
+                        <div class="rec-header">
+                            <span>#${index + 1} · ${prob.contestId}${prob.index}</span>
+                            <span class="rec-score">Score: ${score}</span>
+                        </div>
+
+                        <h3>${name}</h3>
+
+                        <p>Difficulty: <strong>${rating}</strong></p>
+
+                        <div class="rec-tags">${tags}</div>
+
+                        <div class="rec-reason">
+                            <small>WHY THIS PROBLEM?</small>
+                            <p>${reasons.join(" · ")}</p>
+                        </div>
+
+                        <a href="${link}" target="_blank"
+                        rel="noopener noreferrer" class="rec-link">
+                            Solve problem ↗
+                        </a>
+                    </div>
+                `
+        })
     }
     catch(error) {
         alert(error.message)
