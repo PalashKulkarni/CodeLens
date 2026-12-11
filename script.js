@@ -1,7 +1,3 @@
-// CodeLens: write your own JavaScript here.
-// Stage 1: handle form submission, fetch profile data and render it.
-// Stage 2: fetch submissions, calculate statistics and render filters.
-// Stage 3: contest history, practice suggestions and error handling.
 let form = document.querySelector("#search-form")
 
 let URL = "https://codeforces.com/api/"
@@ -24,6 +20,65 @@ const getsubmissions = async (handle) => {
         throw new Error(data.comment || "Failed to fetch submissions")
     }
     return data
+}
+
+let allsubmissions = []
+
+// ye baar baar lag rha tha in search , filter , normal recent display me bhi , isliye modularization (baapre...)
+const rendersubmission = (arr) => {
+    let submissionselement = document.querySelector("#submissions")
+    submissionselement.innerHTML = ""
+
+    let recent = arr.slice(0 , 10)
+
+    recent.forEach((submission) => {
+        let color;
+        let pname = submission.problem.name
+        let prating = submission.problem.rating
+        let pverdict = submission.verdict
+
+        if(prating === undefined) {
+            prating = "unrated";
+        }
+        if(pverdict === "OK") {
+            pverdict = "AC"
+        }   
+
+        if(pverdict === "AC") color = "green"
+        else color = "red"
+
+        submissionselement.innerHTML += `
+        <tr>
+        <td>${pname}</td>
+        <td>${prating}</td>
+        <td style="color: ${color};">${pverdict}</td>
+        </tr>
+        `
+    })
+}
+
+const filterlogic = () => {
+    try{
+    let tosearch = search.value.toLowerCase()
+    let check = verdict.value
+
+    let filtered;
+    if(check === "all") { 
+        filtered = allsubmissions.filter((submission) =>{
+            return submission.problem.name.toLowerCase().includes(tosearch) && (check)
+        })
+    }
+    else {
+        filtered = allsubmissions.filter((submission) => {
+            return submission.problem.name.toLowerCase().includes(tosearch) && submission.verdict === check
+        })
+    }
+
+    rendersubmission(filtered)
+    }
+    catch(error) {
+        alert(error.message)
+    }
 }
 
 form.addEventListener("submit" , async (event) => {
@@ -69,6 +124,8 @@ form.addEventListener("submit" , async (event) => {
         let submissions = await getsubmissions(handle.value)
         alert("Submissions fetched successfully!")
         console.log(submissions)
+
+        allsubmissions = submissions.result
 
         let totalsubmissions = submissions.result.length 
         let submissionsElement = document.querySelector("#total")
@@ -165,6 +222,7 @@ form.addEventListener("submit" , async (event) => {
         arr.sort((a,b) => b[1] - a[1])  // descending me sort kar diya as per count
 
         let topicbars = document.querySelector("#topics")
+        topicbars.innerHTML = ""
         let mxt = arr.length > 0 ? arr[0][1] : 0 // agar solved hai , toh pehla hi hoga , varna kisi ne solve na kiya ho uska case
 
         arr.forEach((value) => {
@@ -180,8 +238,18 @@ form.addEventListener("submit" , async (event) => {
             `
         })
 
+        rendersubmission(allsubmissions)
     }
     catch(error) {
         alert(error.message)
     }
 })
+
+let search = document.querySelector("#problem-search")
+search.addEventListener("input" , filterlogic)
+
+let verdict = document.querySelector("#verdict")
+verdict.addEventListener("change" , filterlogic)
+
+search.value = ""
+verdict.value = "all"
