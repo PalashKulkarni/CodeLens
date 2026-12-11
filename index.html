@@ -11,16 +11,23 @@
 
 <body>
     <main>
-        <header><span class="eyebrow">CODELENS</span>
+        <header>
+            <span class="eyebrow">CODELENS</span>
             <h1>Understand your game.</h1>
             <p>Competitive programming analytics for Codeforces.</p>
         </header>
-        <form id="search-form"><input id="handle" placeholder="Enter Codeforces handle" required><button>Analyse
-                profile</button></form>
+
+        <form id="search-form">
+            <input id="handle" placeholder="Enter Codeforces handle" required>
+            <button>Analyse profile</button>
+        </form>
+
         <p id="status" role="status">Enter a handle to begin.</p>
+
         <section class="panel">
             <h2 id="profile-name">Profile</h2>
             <p id="rank">—</p>
+
             <div class="stats">
                 <div>Current rating<strong id="rating">—</strong></div>
                 <div>Maximum rating<strong id="max-rating">—</strong></div>
@@ -29,24 +36,33 @@
                 <div>Acceptance rate<strong id="acceptance">—</strong></div>
             </div>
         </section>
+
         <div class="grid">
             <section class="panel">
                 <h2>Topics</h2>
                 <div id="topics" class="results">Awaiting data</div>
             </section>
+
             <section class="panel">
                 <h2>Difficulty</h2>
                 <div id="difficulty" class="results">Awaiting data</div>
             </section>
         </div>
+
         <section class="panel">
             <h2>Recent submissions</h2>
-            <div class="controls"><input id="problem-search" placeholder="Search problem"><select id="verdict">
+
+            <div class="controls">
+                <input id="problem-search" placeholder="Search problem">
+
+                <select id="verdict">
                     <option value="all">All verdicts</option>
                     <option value="OK">Accepted</option>
                     <option value="WRONG_ANSWER">Wrong answer</option>
                     <option value="TIME_LIMIT_EXCEEDED">Time limit exceeded</option>
-                </select></div>
+                </select>
+            </div>
+
             <div class="scroll">
                 <table>
                     <thead>
@@ -60,16 +76,52 @@
                 </table>
             </div>
         </section>
-        <div class="grid">
-            <section class="panel">
-                <h2>Contest history</h2>
-                <div id="contests" class="results">Awaiting data</div>
-            </section>
-            <section class="panel">
-                <h2>Practice suggestions</h2>
-                <div id="recommendations" class="results">Awaiting data</div>
-            </section>
-        </div>
+
+        <!-- Contest History -->
+        <section class="panel">
+            <h2>Contest history</h2>
+
+            <div class="stats">
+                <div>
+                    Rated contests
+                    <strong id="total-contests">—</strong>
+                </div>
+
+                <div>
+                    Best rank
+                    <strong id="best-rank">—</strong>
+                </div>
+
+                <div>
+                    Biggest rating gain
+                    <strong id="biggest-gain">—</strong>
+                </div>
+            </div>
+
+            <h3>Recent contests</h3>
+
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Contest</th>
+                            <th>Rank</th>
+                            <th>Old rating</th>
+                            <th>New rating</th>
+                            <th>Change</th>
+                        </tr>
+                    </thead>
+                    <tbody id="contests"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Practice Suggestions -->
+        <section class="panel">
+            <h2>Practice suggestions</h2>
+            <div id="recommendations" class="results">Awaiting data</div>
+        </section>
+
     </main>
 </body>
 

@@ -22,6 +22,67 @@ const getsubmissions = async (handle) => {
     return data
 }
 
+const getcontest = async (handle) => {
+    alert("Fetching contests...")
+    let response = await fetch(`${URL}user.rating?handle=${handle}`)
+    let data = await response.json()
+    if(!response.ok || data.status !== "OK") {
+        throw new Error(data.comment || "Failed to fetch contests")
+    }
+    return data
+}
+
+const contesthistory = async (handle) => {
+    let contests = await getcontest(handle.value)
+    console.log(contests)
+    alert("Contest data fetched successfully!")
+
+    let totalratedcontests = contests.result.length
+    let bestcontestrank = 67676767676767
+    let maxdelta = 0
+    
+    contests.result.forEach((contest) => {
+        bestcontestrank = Math.min(bestcontestrank, contest.rank)
+        maxdelta = Math.max(maxdelta, (contest.newRating - contest.oldRating))
+    })
+
+    let totalel = document.querySelector("#total-contests")
+    totalel.innerText = totalratedcontests
+
+    let brankel = document.querySelector("#best-rank")
+    if(totalratedcontests > 0) {
+        brankel.innerText = bestcontestrank
+    }
+    else {
+        brankel.innerText = "N/A"
+    }
+
+    let maxdeltel = document.querySelector("#biggest-gain")
+    maxdeltel.innerText = maxdelta
+
+    let cbody = document.querySelector("#contests")
+    cbody.innerHTML = ""
+
+    let carr = contests.result.slice(-10).reverse()
+
+    carr.forEach((contest) => {
+        let cname = contest.contestName
+        let rankk = contest.rank
+        let old_r = contest.oldRating
+        let new_r = contest.newRating
+        let change = new_r - old_r
+
+        cbody.innerHTML += `
+        <tr>
+        <td>${cname}</td>
+        <td>${rankk}</td>
+        <td>${old_r}</td>
+        <td>${new_r}</td>
+        <td>${change}</td>
+        </tr>
+        `
+    })
+}
 let allsubmissions = []
 
 // ye baar baar lag rha tha in search , filter , normal recent display me bhi , isliye modularization (baapre...)
@@ -83,10 +144,11 @@ const filterlogic = () => {
 
 form.addEventListener("submit" , async (event) => {
     event.preventDefault() 
-    let handle = document.querySelector("#handle")
-    console.log(handle.value)
 
     try{
+        let handle = document.querySelector("#handle")
+        console.log(handle.value)
+
         let data = await getdata(handle.value)
         alert("User data fetched successfully!")
         console.log(data) // if the request failed , error throw hoga
@@ -238,7 +300,12 @@ form.addEventListener("submit" , async (event) => {
             `
         })
 
+        search.value = ""
+        verdict.value = "all"
+
         rendersubmission(allsubmissions)
+
+        await contesthistory(handle)
     }
     catch(error) {
         alert(error.message)
@@ -250,6 +317,3 @@ search.addEventListener("input" , filterlogic)
 
 let verdict = document.querySelector("#verdict")
 verdict.addEventListener("change" , filterlogic)
-
-search.value = ""
-verdict.value = "all"
